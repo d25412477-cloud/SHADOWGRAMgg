@@ -47,12 +47,12 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleAfatDebug
+          ./gradlew --no-daemon assembleBetaDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: SHADOWGRAM-debug
-          path: TMessagesProj/build/outputs/apk/afat/debug/*.apk
+          path: TMessagesProj/build/outputs/apk/beta/debug/*.apk
           if-no-files-found: error
           retention-days: 7
