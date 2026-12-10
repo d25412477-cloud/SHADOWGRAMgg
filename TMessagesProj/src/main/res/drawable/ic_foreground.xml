@@ -8,7 +8,7 @@
         android:fillColor="@android:color/transparent"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="5"
-        android:pathData="M54,14 A40,40 0,1 1,53.99 14" />
+        android:pathData="M54,14 C76.09,14 94,31.91 94,54 C94,76.09 76.09,94 54,94 C31.91,94 14,76.09 14,54 C14,31.91 31.91,14 54,14 Z" />
     <group android:rotation="0" android:pivotX="54" android:pivotY="54">
         <path android:fillColor="#FFFFFFFF" android:pathData="M54,25 L67,50 L58,47 L54,54 L50,47 L41,50 Z" />
     </group>
@@ -20,5 +20,5 @@
     </group>
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M54,46 A8,8 0,1 1,53.99 46" />
+        android:pathData="M54,46 C58.42,46 62,49.58 62,54 C62,58.42 58.42,62 54,62 C49.58,62 46,58.42 46,54 C46,49.58 49.58,46 54,46 Z" />
 </vector>
