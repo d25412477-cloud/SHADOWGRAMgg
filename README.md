@@ -1,6 +1,6 @@
-# SHADOWGRAM for Android
+# STALKERDG for Android
 
-**SHADOWGRAM** is an unofficial Android client project based on [AyuGram4A](https://github.com/AyuGram/AyuGram4A). It is not an official Telegram application. This fork retains upstream credits and licensing; see [LICENSE](LICENSE) for details.
+**STALKERDG** is an unofficial Android client project based on [AyuGram4A](https://github.com/AyuGram/AyuGram4A). It is not an official Telegram application. This fork retains upstream credits and licensing; see [LICENSE](LICENSE) for details.
 
 
 ![AyuGram Logo](.github/AyuGram.png)
