@@ -1,4 +1,4 @@
-name: Build SHADOWGRAM debug APK
+name: Build STALKERDG debug APK
 
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: SHADOWGRAM-debug
+          name: STALKERDG-debug
           path: TMessagesProj/build/outputs/apk/beta/debug/*.apk
           if-no-files-found: error
           retention-days: 7
