@@ -111,9 +111,12 @@ jobs:
 
       - name: Build Sledak APK
         working-directory: source
+        env:
+          GRADLE_OPTS: "-Xmx4g -Dfile.encoding=UTF-8"
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon assembleAfatDebug --stacktrace
+          ./gradlew --no-daemon --console=plain --max-workers=2 --no-parallel assembleAfatDebug --stacktrace --info
 
       - name: Locate generated APK
         run: |
