@@ -1,0 +1,109 @@
+name: Build Sledak Android
+
+on:
+  push:
+    branches: [rewrite]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Sledak project
+        uses: actions/checkout@v4
+        with:
+          path: project
+
+      - name: Checkout official Telegram Android source
+        uses: actions/checkout@v4
+        with:
+          repository: TelegramMessenger/Telegram-Android
+          ref: master
+          submodules: recursive
+          fetch-depth: 1
+          path: app
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK command-line tools not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Configure Sledak branding
+        working-directory: app
+        run: |
+          python3 -m pip install --user pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          from PIL import Image, ImageDraw, ImageFilter
+
+          strings = Path("TMessagesProj/src/main/res/values/strings.xml")
+          data = strings.read_text()
+          data = re.sub(r'(<string name="AppName">).*?(</string>)', r'\\1Sledak\\2', data, count=1)
+          data = re.sub(r'(<string name="AppNameBeta">).*?(</string>)', r'\\1Sledak\\2', data, count=1)
+          strings.write_text(data)
+
+          size = 432
+          im = Image.new("RGBA", (size, size), (7, 12, 22, 255))
+          glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          gd = ImageDraw.Draw(glow)
+          gd.ellipse((30, 30, 402, 402), outline=(0, 160, 255, 255), width=22)
+          im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(22)))
+          d = ImageDraw.Draw(im)
+          d.ellipse((38, 38, 394, 394), fill=(8, 20, 36, 255), outline=(0, 180, 255, 255), width=10)
+          # Original abstract tracker/radar mark, not Telegram's paper plane.
+          d.ellipse((112, 112, 320, 320), outline=(28, 150, 220, 255), width=10)
+          d.ellipse((162, 162, 270, 270), outline=(0, 190, 255, 255), width=8)
+          d.line((216, 90, 216, 342), fill=(0, 190, 255, 230), width=5)
+          d.line((90, 216, 342, 216), fill=(0, 190, 255, 230), width=5)
+          d.polygon([(216, 145), (250, 216), (216, 287), (182, 216)], fill=(0, 190, 255, 255))
+          d.ellipse((199, 199, 233, 233), fill=(235, 250, 255, 255))
+          roots = [
+            Path("TMessagesProj/src/main/res"),
+            Path("TMessagesProj/config/release/res")
+          ]
+          for root in roots:
+            for density, px in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = root / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = im.resize((px, px), Image.Resampling.LANCZOS)
+              icon.save(folder / "ic_launcher.webp", "WEBP", quality=95)
+              icon.save(folder / "ic_launcher_round.webp", "WEBP", quality=95)
+          PY
+
+      - name: Build Sledak APK
+        working-directory: app
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :TMessagesProj_App:assembleAfatDebug --stacktrace
+
+      - name: Locate APK
+        working-directory: app
+        run: |
+          find . -type f -name "*.apk" -print
+
+      - name: Upload Sledak APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sledak-debug
+          path: app/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
