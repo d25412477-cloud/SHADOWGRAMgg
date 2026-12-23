@@ -1,0 +1,114 @@
+name: Build STALKERDG ARMv7
+
+on:
+  push:
+    branches:
+      - rewrite
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+      TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+    steps:
+      - name: Checkout project settings
+        uses: actions/checkout@v4
+        with:
+          path: project
+
+      - name: Checkout exteraGram 13.2.2 source
+        uses: actions/checkout@v4
+        with:
+          repository: exteraSquad/exteraGram
+          ref: v13.2.2
+          submodules: recursive
+          fetch-depth: 1
+          path: app
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: app/**/*.gradle*
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+
+      - name: Configure STALKERDG branding and build keys
+        working-directory: app
+        run: |
+          if [ -z "$TELEGRAM_APP_ID" ] || [ -z "$TELEGRAM_APP_HASH" ]; then
+            echo "::error::Add TELEGRAM_APP_ID and TELEGRAM_APP_HASH in GitHub repository Actions secrets."
+            exit 1
+          fi
+
+          sed -i 's#<string name="AppName">[^<]*</string>#<string name="AppName">STALKERDG</string>#' TMessagesProj/src/main/res/values/strings.xml
+          sed -i 's#<string name="AppNameBeta">[^<]*</string>#<string name="AppNameBeta">STALKERDG</string>#' TMessagesProj/src/main/res/values/strings.xml
+
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair -v \
+            -keystore TMessagesProj/config/exteraGram.jks \
+            -storepass stalkerdg-debug-only -keypass stalkerdg-debug-only \
+            -alias stalkerdg \
+            -dname "CN=STALKERDG, OU=Android, O=STALKERDG, L=Kyiv, ST=Kyiv, C=UA" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+          cat > API_KEYS <<EOF
+          APP_ID = ${TELEGRAM_APP_ID}
+          APP_HASH = "${TELEGRAM_APP_HASH}"
+          MAPS_V2_API = ""
+          SIGNING_KEY_PASSWORD = stalkerdg-debug-only
+          SIGNING_KEY_ALIAS = stalkerdg
+          SIGNING_KEY_STORE_PASSWORD = stalkerdg-debug-only
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFilter
+
+          size = 432
+          im = Image.new("RGBA", (size, size), (5, 10, 20, 255))
+          glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          gd = ImageDraw.Draw(glow)
+          gd.ellipse((24, 24, 408, 408), outline=(0, 145, 255, 255), width=20)
+          im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(18)))
+          d = ImageDraw.Draw(im)
+          d.ellipse((34, 34, 398, 398), fill=(5, 15, 29, 255), outline=(0, 175, 255, 255), width=9)
+          d.polygon([(216, 67), (135, 126), (92, 302), (142, 365), (290, 365), (340, 302), (297, 126)], fill=(12, 20, 32, 255), outline=(0, 120, 205, 255))
+          d.rounded_rectangle((128, 190, 304, 324), radius=45, fill=(18, 30, 45, 255), outline=(0, 160, 245, 255), width=8)
+          d.ellipse((148, 210, 208, 270), fill=(0, 45, 78, 255), outline=(45, 190, 255, 255), width=7)
+          d.ellipse((224, 210, 284, 270), fill=(0, 45, 78, 255), outline=(45, 190, 255, 255), width=7)
+          d.ellipse((188, 267, 244, 323), fill=(8, 18, 31, 255), outline=(0, 150, 230, 255), width=7)
+
+          for density, px in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = Path(f"TMessagesProj/src/main/res-appicons/mipmap-{density}")
+              folder.mkdir(parents=True, exist_ok=True)
+              im.resize((px, px), Image.Resampling.LANCZOS).save(folder / "ic_launcher.webp", "WEBP", quality=94)
+          PY
+
+      - name: Build STALKERDG for 32-bit ARM
+        working-directory: app
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :TMessagesProj:assembleLiteArmv7Debug
+
+      - name: Upload STALKERDG APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: STALKERDG-ARMv7-debug
+          path: app/TMessagesProj/build/outputs/apk/lite/armv7/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
