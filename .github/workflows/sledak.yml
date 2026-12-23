@@ -120,13 +120,16 @@ jobs:
 
       - name: Locate generated APK
         run: |
-          find source/TMessagesProj/build/outputs -type f -name '*.apk' -print
-          test -n "$(find source/TMessagesProj/build/outputs -type f -name '*.apk' -print -quit)"
+          echo "Searching all Telegram app modules for APK outputs..."
+          find source -type f -name '*.apk' -not -path '*/.gradle/*' -print | tee /tmp/sledak-apks.txt
+          test -s /tmp/sledak-apks.txt
 
       - name: Upload Sledak APK
         uses: actions/upload-artifact@v4
         with:
           name: Sledak-Android-APK
-          path: source/TMessagesProj/build/outputs/apk/**/*.apk
+          path: |
+            source/**/build/outputs/apk/**/*.apk
+            source/**/build/outputs/**/*.apk
           if-no-files-found: error
           retention-days: 14
