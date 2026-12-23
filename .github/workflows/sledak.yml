@@ -45,12 +45,25 @@ jobs:
 
       - name: Configure Sledak branding
         working-directory: app
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
         run: |
           python3 -m pip install --user pillow
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import os, re
           from PIL import Image, ImageDraw, ImageFilter
+
+          app_id = os.environ.get('TELEGRAM_APP_ID', '').strip()
+          app_hash = os.environ.get('TELEGRAM_APP_HASH', '').strip()
+          if not app_id or not app_hash:
+              raise SystemExit('Add TELEGRAM_APP_ID and TELEGRAM_APP_HASH in GitHub Actions secrets.')
+          buildvars = Path('TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java')
+          bv = buildvars.read_text()
+          bv = re.sub(r'public static int APP_ID = [0-9]+;', f'public static int APP_ID = {app_id};', bv)
+          bv = re.sub(r'public static String APP_HASH = "[^"]*";', f'public static String APP_HASH = "{app_hash}";', bv)
+          buildvars.write_text(bv)
 
           strings = Path("TMessagesProj/src/main/res/values/strings.xml")
           data = strings.read_text()
