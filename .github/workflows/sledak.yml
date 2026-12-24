@@ -1,5 +1,5 @@
 name: Build Sledak from official Telegram
-# Trigger a fresh build after fixing the branding script
+# Trigger a fresh build after updating Telegram API credentials
 
 on:
   push:
