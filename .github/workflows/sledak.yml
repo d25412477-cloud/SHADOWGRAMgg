@@ -1,5 +1,5 @@
 name: Build SLEDAK from official Telegram
-# Trigger a fresh build after updating Telegram API credentials
+# Trigger a fresh build after updating Telegram API credentials (Dec 25)
 
 on:
   push:
